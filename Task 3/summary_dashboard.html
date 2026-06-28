@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contract Summary Dashboard — MSA-2025-NC-0047</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b25; --panel-2:#1c2330; --line:#2a3140;
+    --ink:#e7ecf3; --muted:#94a3b8; --faint:#64748b;
+    --accent:#5b8cff; --accent-2:#7c5cff;
+    --high:#ff5d6c; --med:#ffb020; --low:#36d399;
+    --urgent:#ff5d6c; --org:#5b8cff; --ind:#7c5cff;
+    --radius:14px; --shadow:0 10px 40px rgba(0,0,0,.45);
+    --mono:'SFMono-Regular',ui-monospace,'JetBrains Mono',Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(900px 500px at 100% -10%,rgba(124,92,255,.12),transparent 60%),
+      radial-gradient(900px 500px at -10% 0%,rgba(91,140,255,.12),transparent 55%),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 80px}
+
+  /* Header */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:6px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:30px;margin:6px 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+
+  /* Summary stat cards */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 10px}
+  .stat{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
+  .stat .n{font-size:32px;font-weight:800;letter-spacing:-.02em}
+  .stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .stat .bar{height:4px;border-radius:4px;margin-top:12px;background:var(--line);overflow:hidden}
+  .stat .bar>span{display:block;height:100%}
+
+  /* Tabs */
+  .tabs{display:flex;gap:8px;margin:28px 0 18px;border-bottom:1px solid var(--line);padding-bottom:0;flex-wrap:wrap}
+  .tab{appearance:none;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;
+    padding:11px 16px;cursor:pointer;border-bottom:2px solid transparent;display:flex;gap:8px;align-items:center}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--ink);border-bottom-color:var(--accent)}
+  .tab .cnt{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;font-size:11px;padding:1px 8px;color:var(--muted)}
+
+  .panel{display:none;animation:fade .25s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* Toolbar */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .filter{appearance:none;background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;cursor:pointer}
+  .filter.active{color:#fff;border-color:transparent}
+  .filter.active[data-sev="HIGH"]{background:var(--high)}
+  .filter.active[data-sev="MEDIUM"]{background:var(--med);color:#1a1300}
+  .filter.active[data-sev="LOW"]{background:var(--low);color:#06281b}
+  .filter.active[data-sev="ALL"]{background:var(--accent)}
+  .grow{flex:1}
+  .legend{font-size:12px;color:var(--faint)}
+
+  /* Cards */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:12px;position:relative;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:#3a455c;transform:translateY(-1px)}
+  .card .top{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+  .sev{font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .sev.HIGH{background:rgba(255,93,108,.16);color:#ff8a95;border:1px solid rgba(255,93,108,.35)}
+  .sev.MEDIUM{background:rgba(255,176,32,.16);color:#ffc861;border:1px solid rgba(255,176,32,.35)}
+  .sev.LOW{background:rgba(54,211,153,.16);color:#5fe0b0;border:1px solid rgba(54,211,153,.35)}
+  .card h3{margin:0;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+  .cite{font-family:var(--mono);font-size:12px;color:var(--accent);background:rgba(91,140,255,.10);
+    border:1px solid rgba(91,140,255,.22);padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .rec{margin-top:10px;font-size:13.5px;color:var(--muted);border-left:2px solid var(--accent-2);padding-left:11px}
+  .rec b{color:#b9a8ff;font-weight:650}
+
+  /* Timeline (dates) */
+  .timeline{position:relative;margin-left:8px;padding-left:26px}
+  .timeline:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl{position:relative;margin-bottom:14px}
+  .tl .dot{position:absolute;left:-26px;top:6px;width:13px;height:13px;border-radius:50%;
+    background:var(--bg);border:3px solid var(--accent)}
+  .tl.urgent .dot{border-color:var(--urgent);box-shadow:0 0 0 4px rgba(255,93,108,.16)}
+  .tl .when{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:3px}
+  .date-badge{font-family:var(--mono);font-size:13px;font-weight:700}
+  .countdown{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+  .countdown.urgent{background:rgba(255,93,108,.16);border-color:rgba(255,93,108,.4);color:#ff8a95}
+  .countdown.soon{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.4);color:#ffc861}
+  .countdown.past{background:rgba(100,116,139,.16);color:var(--faint)}
+  .tl .what{font-size:14px}
+  .tl .calc{font-size:12.5px;color:var(--faint);margin-top:3px}
+
+  /* Stakeholders */
+  .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .sh-col h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+    margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .sh{display:flex;gap:13px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:13px 15px;margin-bottom:11px}
+  .avatar{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+    font-weight:800;font-size:15px;color:#fff}
+  .avatar.org{background:linear-gradient(135deg,#5b8cff,#3a6bff)}
+  .avatar.ind{background:linear-gradient(135deg,#7c5cff,#a855f7)}
+  .sh .nm{font-weight:650;font-size:14.5px}
+  .sh .ro{font-size:12.5px;color:var(--accent);font-weight:600}
+  .sh .ob{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .sh .c2{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:4px}
+
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:12px}
+  footer code{font-family:var(--mono);color:var(--muted)}
+  .note{background:rgba(124,92,255,.07);border:1px solid rgba(124,92,255,.25);border-radius:10px;
+    padding:11px 14px;font-size:12.5px;color:var(--muted);margin:18px 0}
+  @media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.sh-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">RAG · Stage 4 — Auto-Extracted Summary</div>
+      <h1>Contract Summary Dashboard</h1>
+      <div class="sub">Master Service Agreement — Meridian Software Inc. ⇄ Nexus Cloud Partners LLC</div>
+    </div>
+    <div class="meta">
+      <span class="pill">Doc <b>MSA-2025-NC-0047</b></span>
+      <span class="pill">Effective <b>Sep 1, 2025</b></span>
+      <span class="pill">As of <b id="today">—</b></span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="n" style="color:var(--high)" id="s-high">—</div><div class="l">High Risks</div>
+      <div class="bar"><span style="width:100%;background:var(--high)"></span></div></div>
+    <div class="stat"><div class="n" style="color:var(--med)" id="s-risk">—</div><div class="l">Total Risks</div>
+      <div class="bar"><span style="width:100%;background:var(--med)"></span></div></div>
+    <div class="stat"><div class="n" style="color:var(--accent)" id="s-urgent">—</div><div class="l">Urgent Dates (&lt;60d)</div>
+      <div class="bar"><span style="width:100%;background:var(--accent)"></span></div></div>
+    <div class="stat"><div class="n" style="color:var(--accent-2)" id="s-people">—</div><div class="l">Stakeholders</div>
+      <div class="bar"><span style="width:100%;background:var(--accent-2)"></span></div></div>
+  </div>
+
+  <div class="note">
+    Every item below is extracted directly from the contract and carries a citation
+    <code style="font-family:var(--mono);color:var(--accent)">[§Section · p.Page]</code> back to source —
+    nothing is inferred from outside the document. Date countdowns recalculate live against today.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="risks">⚠ Risks <span class="cnt" id="c-risks">0</span></button>
+    <button class="tab" data-tab="dates">📅 Dates &amp; Deadlines <span class="cnt" id="c-dates">0</span></button>
+    <button class="tab" data-tab="stake">👥 Stakeholders <span class="cnt" id="c-stake">0</span></button>
+  </div>
+
+  <!-- RISKS -->
+  <section class="panel active" id="risks">
+    <div class="toolbar">
+      <button class="filter active" data-sev="ALL">All</button>
+      <button class="filter" data-sev="HIGH">High</button>
+      <button class="filter" data-sev="MEDIUM">Medium</button>
+      <button class="filter" data-sev="LOW">Low</button>
+      <span class="grow"></span>
+      <span class="legend">Sorted by severity · risk to Meridian (Customer)</span>
+    </div>
+    <div id="risk-list"></div>
+  </section>
+
+  <!-- DATES -->
+  <section class="panel" id="dates">
+    <div class="toolbar"><span class="legend">Chronological · earliest first · countdown from today</span></div>
+    <div class="timeline" id="date-list"></div>
+  </section>
+
+  <!-- STAKEHOLDERS -->
+  <section class="panel" id="stake">
+    <div class="sh-grid">
+      <div class="sh-col"><h2>🏢 Organizations <span class="cnt" id="c-org">0</span></h2><div id="org-list"></div></div>
+      <div class="sh-col"><h2>👤 Individuals <span class="cnt" id="c-ind">0</span></h2><div id="ind-list"></div></div>
+    </div>
+  </section>
+
+  <footer>
+    Generated by the citation-enforced RAG pipeline (Task 3). Source: <code>mock_contract_meridian_nexus.md</code>.
+    Extraction prompts: Risk / Date / Stakeholder (see <code>task3_rag_workflow_guide.md</code> §Stage 4).
+    No facts outside the retrieved document were used.
+  </footer>
+</div>
+
+<script>
+/* ---------- EXTRACTED DATA (sourced only from the contract) ---------- */
+
+const RISKS = [
+  { sev:"HIGH", title:"Vendor's total liability is capped at just one month's fees (≈ $64,166), far below the $770k annual contract value.",
+    cite:"§12.3 · p.31",
+    rec:"Negotiate a cap of at least 12 months' fees, or carve-outs for data breach and security incidents." },
+  { sev:"HIGH", title:"The liability cap explicitly applies even to Vendor's gross negligence and willful misconduct, except confidentiality and indemnity — data-breach harm is NOT carved out.",
+    cite:"§12.5 · p.32",
+    rec:"Add an express carve-out so the cap does not limit liability for data breaches or security failures." },
+  { sev:"HIGH", title:"Vendor may collect and retain anonymized Customer usage data indefinitely for ML training, with no opt-out mechanism.",
+    cite:"§18.7 · p.39",
+    rec:"Demand an opt-out right and a defined retention period; restrict use to service operation, not model training." },
+  { sev:"MEDIUM", title:"Vendor can unilaterally raise fees up to 8% per year on 30 days' notice, and Customer has no right to terminate over the increase.",
+    cite:"§7.2 · p.18",
+    rec:"Add a price-increase cap (e.g. CPI-linked) and a termination-for-convenience right triggered by any increase." },
+  { sev:"MEDIUM", title:"Agreement auto-renews for successive 12-month terms unless written non-renewal notice is given ≥90 days before term end.",
+    cite:"§5.3 · p.14",
+    rec:"Set a calendar reminder ~120 days before each term end so the 90-day notice window is never missed." },
+  { sev:"MEDIUM", title:"Co-developed enhancements are jointly owned, and either party may license or sublicense them WITHOUT the other's consent.",
+    cite:"§15.2 · p.35",
+    rec:"Require mutual consent before either party licenses jointly-developed IP to third parties (esp. competitors)." },
+  { sev:"MEDIUM", title:"Termination for convenience costs Customer 50% of the entire remaining contract value.",
+    cite:"§11.5 · p.29",
+    rec:"Reduce the early-termination fee and/or add fee-free exit milestones at the 18-month review point." },
+  { sev:"MEDIUM", title:"Service credits are Customer's SOLE remedy for SLA failures; Customer cannot terminate unless the breach persists 3 consecutive months.",
+    cite:"§9.7 · p.24",
+    rec:"Add a right to terminate after a single severe outage, and allow recovery of direct damages beyond credits." },
+  { sev:"LOW", title:'"Confidential Information" is defined broadly to include unmarked information a reasonable person "would understand" to be confidential — interpretation risk.',
+    cite:"§1.2 · p.3",
+    rec:"Tighten the definition to marked or clearly designated information to reduce ambiguity." },
+  { sev:"LOW", title:'The "Services" scope can be amended "from time to time" via Schedule A, leaving the deliverable definition somewhat open.',
+    cite:"§1.1 · p.2",
+    rec:"Require mutual written agreement for any change to the Services scope." },
+];
+
+/* date strings are explicit calendar dates; relative ones show their derivation */
+const DATES = [
+  { date:"2026-07-15", what:"Vendor must deliver the annual SOC 2 Type II audit report (recurs every July 15).", cite:"§16.4 · p.37" },
+  { date:"2026-08-01", what:"Go-live deadline for Phase 2 API Migration. Miss = $15,000/month penalty payable by Vendor to Customer until complete.", cite:"Schedule B · p.46" },
+  { date:"2026-10-31", what:"Parties must jointly appoint a source-code escrow agent by this date.", cite:"§15.6 · p.36" },
+  { date:"2027-03-01", what:"Earliest date either party may invoke a mid-term SLA performance review.", cite:"§9.8 · p.24", calc:"= Effective Date (Sep 1, 2025) + 18 months" },
+  { date:"2028-06-02", what:"Last day to deliver written non-renewal notice to avoid auto-renewal of the initial term.", cite:"§5.3 · p.14", calc:"= Initial Term end (Aug 31, 2028) − 90 days" },
+  { date:"2028-08-31", what:"End of the 36-month Initial Term; auto-renews for 12 months absent timely notice.", cite:"§5.1 · p.14", calc:"= Effective Date (Sep 1, 2025) + 36 months" },
+];
+
+const ORGS = [
+  { name:"Meridian Software Inc.", role:"Customer (party)", ob:"Incorporated in Singapore (8 Marina View). Pays USD 770,000/yr; primary beneficiary of obligations.", cite:"Preamble · p.1–2" },
+  { name:"Nexus Cloud Partners LLC", role:"Vendor (party)", ob:"Delaware LLC (1209 Orange St, Wilmington). Provides the Services; bound by SLA, security & delivery obligations.", cite:"Preamble · p.1–2" },
+  { name:"Apex Trust Corp.", role:"Guarantor", ob:"Parent company of Vendor; guarantees full and timely performance of all Vendor obligations.", cite:"§21.2 · p.42" },
+  { name:"Source-Code Escrow Agent", role:"Escrow agent (to be appointed)", ob:"Mutually-acceptable agent to hold Vendor's proprietary source code; appointment due by Oct 31, 2026.", cite:"§15.6 · p.36" },
+];
+
+const INDS = [
+  { name:"James O'Brien", role:"Legal Counsel, Meridian — Notice recipient", ob:"Designated recipient for all contractual notices to Customer.", cite:"§23.1 · p.43" },
+  { name:"Diana Reyes", role:"Chief Technology Officer, Meridian — Signatory", ob:"Signs the Agreement for Meridian Software Inc.", cite:"Signature Block · p.47" },
+  { name:"Marcus Kline", role:"Chief Executive Officer, Nexus — Signatory", ob:"Signs the Agreement for Nexus Cloud Partners LLC.", cite:"Signature Block · p.47" },
+  { name:"Sunita Patel", role:"Relationship Manager", ob:"Designated relationship manager under §8.1.", cite:"Signature Block · p.47 (§8.1)" },
+];
+
+/* ---------- RENDER ---------- */
+const SEV_ORDER = {HIGH:0, MEDIUM:1, LOW:2};
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const fmt = d => new Date(d+"T00:00:00").toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+const daysFrom = d => Math.round((new Date(d+"T00:00:00") - TODAY)/86400000);
+
+document.getElementById('today').textContent =
+  TODAY.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+
+/* Risks */
+function renderRisks(filter="ALL"){
+  const list = document.getElementById('risk-list');
+  const rows = RISKS.filter(r=>filter==="ALL"||r.sev===filter)
+                    .sort((a,b)=>SEV_ORDER[a.sev]-SEV_ORDER[b.sev]);
+  list.innerHTML = rows.map(r=>`
+    <div class="card">
+      <div class="top">
+        <h3>${r.title}</h3>
+        <span class="sev ${r.sev}">${r.sev}</span>
+      </div>
+      <div style="margin-top:8px"><span class="cite">${r.cite}</span></div>
+      <div class="rec"><b>Negotiate:</b> ${r.rec}</div>
+    </div>`).join('') || `<div class="card">No risks at this severity.</div>`;
+}
+
+/* Dates */
+function renderDates(){
+  const list = document.getElementById('date-list');
+  const rows = [...DATES].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  list.innerHTML = rows.map(d=>{
+    const n = daysFrom(d.date);
+    let cls="", label="";
+    if(n<0){cls="past"; label=`${Math.abs(n)} days ago`;}
+    else if(n===0){cls="urgent"; label="Today";}
+    else if(n<60){cls="urgent"; label=`in ${n} days · URGENT`;}
+    else if(n<180){cls="soon"; label=`in ${n} days`;}
+    else{label=`in ${n} days`;}
+    return `<div class="tl ${n>=0&&n<60?'urgent':''}">
+      <div class="dot"></div>
+      <div class="when">
+        <span class="date-badge">${fmt(d.date)}</span>
+        <span class="countdown ${cls}">${label}</span>
+        <span class="cite">${d.cite}</span>
+      </div>
+      <div class="what">${d.what}</div>
+      ${d.calc?`<div class="calc">↳ ${d.calc}</div>`:""}
+    </div>`;
+  }).join('');
+}
+
+/* Stakeholders */
+const initials = n => n.replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function renderStake(){
+  document.getElementById('org-list').innerHTML = ORGS.map(o=>`
+    <div class="sh"><div class="avatar org">${initials(o.name)}</div>
+      <div><div class="nm">${o.name}</div><div class="ro">${o.role}</div>
+      <div class="ob">${o.ob}</div><div class="c2">${o.cite}</div></div></div>`).join('');
+  document.getElementById('ind-list').innerHTML = INDS.map(p=>`
+    <div class="sh"><div class="avatar ind">${initials(p.name)}</div>
+      <div><div class="nm">${p.name}</div><div class="ro">${p.role}</div>
+      <div class="ob">${p.ob}</div><div class="c2">${p.cite}</div></div></div>`).join('');
+  document.getElementById('c-org').textContent = ORGS.length;
+  document.getElementById('c-ind').textContent = INDS.length;
+}
+
+/* Stats */
+function renderStats(){
+  const high = RISKS.filter(r=>r.sev==="HIGH").length;
+  const urgent = DATES.filter(d=>{const n=daysFrom(d.date);return n>=0&&n<60;}).length;
+  document.getElementById('s-high').textContent = high;
+  document.getElementById('s-risk').textContent = RISKS.length;
+  document.getElementById('s-urgent').textContent = urgent;
+  document.getElementById('s-people').textContent = ORGS.length+INDS.length;
+  document.getElementById('c-risks').textContent = RISKS.length;
+  document.getElementById('c-dates').textContent = DATES.length;
+  document.getElementById('c-stake').textContent = ORGS.length+INDS.length;
+}
+
+/* Tabs */
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById(t.dataset.tab).classList.add('active');
+}));
+/* Severity filters */
+document.querySelectorAll('.filter').forEach(f=>f.addEventListener('click',()=>{
+  document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+  f.classList.add('active');
+  renderRisks(f.dataset.sev);
+}));
+
+renderStats(); renderRisks(); renderDates(); renderStake();
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multimodal Content Engine</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1d212b;
+    --line: #2a2f3a;
+    --text: #e7e9ee;
+    --muted: #9aa3b2;
+    --accent: #f5a524;
+    --accent-2: #4ea1ff;
+    --good: #38c172;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header {
+    padding: 28px 24px 18px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #14171e, #0f1115);
+  }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .badge { color: var(--accent); font-weight: 600; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+
+  form {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; display: grid; gap: 16px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 10px 12px; border-radius: 9px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    font-size: 14px;
+  }
+  .drop {
+    border: 1.5px dashed var(--line); border-radius: 11px; padding: 22px;
+    text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s;
+  }
+  .drop:hover, .drop.hot { border-color: var(--accent); color: var(--text); }
+  .drop strong { color: var(--text); }
+  button {
+    justify-self: start; padding: 11px 20px; border: none; border-radius: 9px;
+    background: var(--accent); color: #1a1205; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  .status { margin-top: 18px; color: var(--muted); font-size: 14px; display: none; }
+  .status.show { display: block; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+    vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { color: #ff6b6b; }
+
+  .seg { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; margin-top: 18px; }
+  .seg-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .seg-head h3 { margin: 0; font-size: 17px; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); }
+  .score { color: var(--accent); border-color: var(--accent); }
+  .trig { color: var(--accent-2); border-color: var(--accent-2); text-transform: capitalize; }
+  .hook { margin: 12px 0; padding: 12px 14px; border-left: 3px solid var(--accent);
+    background: var(--panel-2); border-radius: 0 8px 8px 0; font-style: italic; }
+  .seg h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: .5px; color: var(--muted); }
+  .caption { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 12px; font-size: 14px; }
+  ul.clean { margin: 0; padding-left: 18px; }
+  ul.clean li { margin: 4px 0; }
+  .script li code { color: var(--accent); }
+  .brief { font-size: 14px; color: var(--muted); }
+  .brief b { color: var(--text); }
+  .copy { float: right; background: transparent; color: var(--accent-2); border: 1px solid var(--line);
+    padding: 4px 10px; font-size: 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Multimodal Content Engine</h1>
+  <p>Video / audio → <span class="badge">Whisper</span> transcript →
+     <span class="badge">Claude</span> viral segments, captions & B-roll briefs.</p>
+</header>
+
+<main>
+  <form id="form">
+    <div>
+      <label>Media file (video/audio) or a Whisper <code>.json</code> transcript</label>
+      <div class="drop" id="drop">
+        <strong id="dropLabel">Click to choose a file</strong>
+        <div style="font-size:12px;margin-top:4px">mp4, mov, mp3, m4a, wav … or transcript.json</div>
+        <input type="file" id="file" name="file" hidden />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Topic label</label>
+        <input type="text" id="topic" name="topic" placeholder="e.g. personal branding" />
+      </div>
+      <div>
+        <label>Segments</label>
+        <input type="number" id="segments" name="segments" value="5" min="1" max="10" />
+      </div>
+    </div>
+    <button type="submit" id="go">Generate content package</button>
+    <div class="status" id="status"></div>
+  </form>
+
+  <section id="results"></section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const drop = $("drop"), fileInput = $("file"), dropLabel = $("dropLabel");
+
+drop.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  dropLabel.textContent = fileInput.files[0] ? fileInput.files[0].name : "Click to choose a file";
+});
+["dragover", "dragenter"].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.add("hot");
+}));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.remove("hot");
+}));
+drop.addEventListener("drop", ev => {
+  if (ev.dataTransfer.files.length) {
+    fileInput.files = ev.dataTransfer.files;
+    dropLabel.textContent = fileInput.files[0].name;
+  }
+});
+
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function copyBtn(text) {
+  const b = document.createElement("button");
+  b.className = "copy"; b.textContent = "copy";
+  b.onclick = () => { navigator.clipboard.writeText(text); b.textContent = "copied"; setTimeout(()=>b.textContent="copy",1200); };
+  return b;
+}
+
+function renderSegment(seg) {
+  const el = document.createElement("div");
+  el.className = "seg";
+  el.innerHTML = `
+    <div class="seg-head">
+      <h3>Segment ${esc(seg.segment_number)} · ${esc(seg.timestamp_range)}</h3>
+      <span class="pill score">Score ${esc(seg.viral_score)}/10</span>
+      <span class="pill trig">${esc(seg.emotional_trigger)}</span>
+    </div>
+    <div style="color:var(--muted);font-size:13px;margin-top:6px">${esc(seg.viral_justification)}</div>
+    <div class="hook">${esc(seg.verbatim_hook)}</div>
+
+    <h4>Headlines</h4>
+    <ul class="clean">
+      <li><b>Punchy:</b> ${esc(seg.headlines.punchy)}</li>
+      <li><b>Curiosity:</b> ${esc(seg.headlines.curiosity)}</li>
+      <li><b>Bold:</b> ${esc(seg.headlines.bold)}</li>
+    </ul>
+
+    <h4>Caption</h4>
+    <div class="caption" id="cap"></div>
+
+    <h4>Summary</h4>
+    <div style="font-size:14px">${esc(seg.summary)}</div>
+
+    <h4>AI-suggested B-roll</h4>
+    <ul class="clean">${seg.broll.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+
+    <h4>Reel script</h4>
+    <ul class="clean script">${seg.reel_script.map(l =>
+      `<li><code>[${esc(l.time)}]</code> <b>${esc(l.label)}:</b> ${esc(l.text)}</li>`).join("")}</ul>
+
+    <h4>Thumbnail brief</h4>
+    <div class="brief">
+      <div><b>Overlay:</b> ${esc(seg.thumbnail_brief.text_overlay)}</div>
+      <div><b>Subject:</b> ${esc(seg.thumbnail_brief.subject)}</div>
+      <div><b>Mood:</b> ${esc(seg.thumbnail_brief.mood)}</div>
+      <div><b>Background:</b> ${esc(seg.thumbnail_brief.background)}</div>
+      <div><b>Style:</b> ${esc(seg.thumbnail_brief.visual_style)}</div>
+      <div style="margin-top:6px"><b>Image prompt:</b> ${esc(seg.thumbnail_brief.image_prompt)}</div>
+    </div>`;
+  const cap = el.querySelector("#cap");
+  cap.textContent = seg.caption;
+  const h4 = el.querySelector("h4");           // first <h4> is "Caption"? no — Headlines.
+  // attach a copy button to the caption heading
+  [...el.querySelectorAll("h4")].forEach(h => {
+    if (h.textContent === "Caption") h.appendChild(copyBtn(seg.caption));
+  });
+  return el;
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!fileInput.files[0]) { alert("Choose a file first."); return; }
+
+  const status = $("status"), results = $("results"), go = $("go");
+  results.innerHTML = ""; go.disabled = true;
+  status.className = "status show";
+  status.innerHTML = `<span class="spin"></span>Transcribing & analysing… this can take a minute for long videos.`;
+
+  const fd = new FormData();
+  fd.append("file", fileInput.files[0]);
+  fd.append("topic", $("topic").value || "long-form");
+  fd.append("segments", $("segments").value || "5");
+
+  try {
+    const res = await fetch("/api/process", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Request failed");
+
+    const t = data.transcript || {};
+    status.innerHTML = `Done — ${data.package.segments.length} segments from a
+      ${t.segments ?? "?"}-line transcript.`;
+    const head = document.createElement("div");
+    head.style.cssText = "margin-top:22px;font-size:15px;color:var(--muted)";
+    head.innerHTML = `Topic: <b style="color:var(--text)">${esc(data.package.topic)}</b>`;
+    results.appendChild(head);
+    data.package.segments.forEach(s => results.appendChild(renderSegment(s)));
+  } catch (err) {
+    status.className = "status show error";
+    status.textContent = "Error: " + err.message;
+  } finally {
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
